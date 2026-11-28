@@ -537,6 +537,28 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
     if (S.stream) { S.stream.getTracks().forEach(function (t) { t.stop(); }); S.stream = null; }
     S.live = false; $('liveBtn').textContent = 'Cámara en vivo'; dirty = true;
   }
+  /* Algunos celulares no giran la cámara al girar la pantalla: se reabre una vez por cambio de orientación */
+  var restartTimer = 0, lastPortrait = window.innerHeight >= window.innerWidth, restarting = false;
+  function maybeRestartCamera() {
+    var portrait = window.innerHeight >= window.innerWidth;
+    if (portrait === lastPortrait) return;
+    lastPortrait = portrait;
+    clearTimeout(restartTimer);
+    restartTimer = setTimeout(async function () {
+      if (!S.live || S.bg !== vid || !vid.videoWidth || restarting) return;
+      if ((vid.videoWidth < vid.videoHeight) === portrait) return;
+      restarting = true;
+      try {
+        var old = S.stream;
+        var st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        if (old) old.getTracks().forEach(function (t) { t.stop(); });
+        vid.srcObject = st; await vid.play(); S.stream = st;
+      } catch (e) {}
+      restarting = false;
+    }, 700);
+  }
+  window.addEventListener('resize', maybeRestartCamera);
+  window.addEventListener('orientationchange', function () { setTimeout(maybeRestartCamera, 100); });
   async function toggleLive() {
     if (S.live) { stopLive(true); note('Imagen congelada. Puedes seguir ajustando las esquinas.'); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { note('Este navegador no da acceso a la cámara. Usa «Tomar foto» o «Elegir de la galería».'); return; }
