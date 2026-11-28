@@ -286,15 +286,16 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
         <h2>Dibujar</h2>
         <div class="fields">
           <label class="field"><span>Pulso: opacidad mínima (%)</span><input id="pulseMin" type="number" inputmode="numeric" min="0" max="95" step="5" value="15"></label>
+          <label class="field"><span>Pulso: opacidad máxima (%)</span><input id="pulseMax" type="number" inputmode="numeric" min="5" max="100" step="5" value="80"></label>
           <label class="field"><span>Pulso: período (segundos)</span><input id="pulsePeriod" type="number" inputmode="decimal" min="0.5" max="60" step="0.5" value="3"></label>
         </div>
-        <p class="help">El botón «Pulso», junto a la opacidad bajo la imagen, sube y baja la opacidad de forma continua: del mínimo al 100% y de vuelta al mínimo en cada período. Así ves la pared y el dibujo alternadamente.</p>
+        <p class="help">El botón «Pulso», junto a la opacidad bajo la imagen, sube y baja la opacidad de forma continua: del mínimo al máximo y de vuelta al mínimo en cada período. Así ves la pared y el dibujo alternadamente.</p>
         <div class="seg" role="radiogroup" aria-label="Modo de imagen">
           <label class="opt"><input class="sr" type="radio" name="mode" id="modeFull" value="full" checked><span>Imagen completa</span></label>
           <label class="opt"><input class="sr" type="radio" name="mode" id="modeEdges" value="edges"><span>Solo líneas</span></label>
         </div>
         <label class="check"><input id="onlyCell" type="checkbox" checked>Resaltar solo la celda activa</label>
-        <label class="check"><input id="focus" type="checkbox">Acercar a la celda activa</label>
+        <label class="check"><input id="focus" type="checkbox">Acercar a la celda activa (o toca la celda activa en la imagen)</label>
         <label class="check"><input id="grid" type="checkbox" checked>Mostrar cuadrícula</label>
         <label class="check"><input id="cover" type="checkbox" checked>Llenar el ancho (recorta un poco los bordes)</label>
         <label class="check"><input id="keepAwake" type="checkbox" checked>Mantener la pantalla encendida</label>
@@ -662,9 +663,12 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
   function effOpacity() {
     if (!S.pulse) return S.opacity;
     var mn = Math.max(0, Math.min(95, parseFloat($('pulseMin').value) || 0)) / 100;
+    var mxv = parseFloat($('pulseMax').value);
+    var mx = Math.max(0, Math.min(100, isNaN(mxv) ? 80 : mxv)) / 100;
+    if (mx < mn) { var tt = mn; mn = mx; mx = tt; }
     var per = Math.max(0.5, Math.min(60, parseFloat($('pulsePeriod').value) || 3));
     var ph = ((performance.now() - S.pulseT0) / (per * 1000)) % 1;
-    return mn + (1 - mn) * (0.5 - 0.5 * Math.cos(ph * 2 * Math.PI));
+    return mn + (mx - mn) * (0.5 - 0.5 * Math.cos(ph * 2 * Math.PI));
   }
   function setPulse(on) {
     S.pulse = on; S.pulseT0 = performance.now();
@@ -1328,7 +1332,9 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
     var X = (x - view.tx) / view.s, Y = (y - view.ty) / view.s, m = H.inv, w = m[6] * X + m[7] * Y + m[8];
     var u = (m[0] * X + m[1] * Y + m[2]) / w, v = (m[3] * X + m[4] * Y + m[5]) / w;
     if (u < 0 || u >= 1 || v < 0 || v >= 1) return;
-    S.cell = { c: Math.floor(u * S.cols), r: Math.floor(v * S.rows) }; refreshCell(); dirty = true;
+    var c = Math.floor(u * S.cols), r = Math.floor(v * S.rows);
+    if (c === S.cell.c && r === S.cell.r) { S.focus = !S.focus; $('focus').checked = S.focus; dirty = true; return; }
+    S.cell = { c: c, r: r }; refreshCell(); dirty = true;
   }
   function bindNum(id, key, min, max, isInt) {
     $(id).addEventListener('input', function (e) {
