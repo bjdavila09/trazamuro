@@ -381,9 +381,27 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
       var px = (mxx - mnx) * 0.12, py = (mxy - mny) * 0.12;
       x0 = mnx - px; x1 = mxx + px; y0 = mny - py; y1 = mxy + py;
     }
+    var fitQuad = !S.focus && collapsed && S.quad && S.quad.length === 4;
+    if (fitQuad) {
+      var qx0 = 1e9, qy0 = 1e9, qx1 = -1e9, qy1 = -1e9;
+      S.quad.forEach(function (p) { qx0 = Math.min(qx0, p.x); qy0 = Math.min(qy0, p.y); qx1 = Math.max(qx1, p.x); qy1 = Math.max(qy1, p.y); });
+      var mx = (qx1 - qx0) * 0.08, my = (qy1 - qy0) * 0.08;
+      x0 = qx0 - mx; x1 = qx1 + mx; y0 = qy0 - my; y1 = qy1 + my;
+    }
     var bw = x1 - x0, bh = y1 - y0, s = Math.min(cw / bw, ch / bh);
-    if (!S.focus && $('cover').checked) s = Math.max(cw / bw, ch / bh);
+    if (!S.focus && !fitQuad && $('cover').checked) s = Math.max(cw / bw, ch / bh);
     view.s = s; view.tx = (cw - bw * s) / 2 - x0 * s; view.ty = (ch - bh * s) / 2 - y0 * s;
+    if (fitQuad) {
+      /* sin franjas: la imagen siempre cubre el lienzo */
+      if (S.bgW * s >= cw) view.tx = Math.min(0, Math.max(cw - S.bgW * s, view.tx));
+      if (S.bgH * s >= ch) view.ty = Math.min(0, Math.max(ch - S.bgH * s, view.ty));
+    }
+  }
+  function quadFitScale(w) {
+    if (!S.quad || S.quad.length !== 4 || !S.bgW) return 0;
+    var a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+    S.quad.forEach(function (p) { a = Math.min(a, p.x); b = Math.max(b, p.x); c = Math.min(c, p.y); d = Math.max(d, p.y); });
+    return Math.max(w / S.bgW, w / Math.max(10, (b - a) * 1.16));
   }
   function toScr(p) { return { x: view.s * p.x + view.tx, y: view.s * p.y + view.ty }; }
   function toBg(x, y) { return { x: (x - view.tx) / view.s, y: (y - view.ty) / view.s }; }
@@ -541,7 +559,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
     if (collapsed && !land && window.innerWidth <= 860) maxH = Math.max(200, window.innerHeight - 230);
     var asp = S.bg ? S.bgW / S.bgH : 4 / 3;
     var fill = $('cover').checked, nh, W;
-    if (fill) { nh = Math.max(160, collapsed ? maxH : Math.min(Math.round(avail / asp * 1.25), maxH)); W = avail; }
+    if (fill) { nh = Math.max(160, collapsed ? Math.min(maxH, Math.round(S.bgH * (quadFitScale(avail) || avail / S.bgW))) : Math.min(Math.round(avail / asp * 1.25), maxH)); W = avail; }
     else { nh = Math.max(160, Math.min(Math.round(avail / asp), maxH)); W = Math.min(avail, Math.round(nh * asp)); }
     stage.style.width = (W + 2) + 'px'; stage.style.alignSelf = 'center';
     if (W === cw && nh === ch && d === dpr) return;
