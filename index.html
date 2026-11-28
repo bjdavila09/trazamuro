@@ -242,8 +242,8 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
       <section class="step" data-tab="area">
         <h2>Área y celdas</h2>
         <div class="fields">
-          <label class="field"><span>Ancho (cm)</span><input id="areaW" type="number" inputmode="decimal" min="5" max="3000" step="1" value="100"></label>
-          <label class="field"><span>Alto (cm)</span><input id="areaH" type="number" inputmode="decimal" min="5" max="3000" step="1" value="100"></label>
+          <label class="field"><span>Ancho (cm)</span><input id="areaW" type="number" inputmode="decimal" min="5" max="3000" step="1" value="20"></label>
+          <label class="field"><span>Alto (cm)</span><input id="areaH" type="number" inputmode="decimal" min="5" max="3000" step="1" value="20"></label>
           <label class="field"><span>Columnas</span><input id="cols" type="number" inputmode="numeric" min="1" max="12" step="1" value="4"></label>
           <label class="field"><span>Filas</span><input id="rows" type="number" inputmode="numeric" min="1" max="12" step="1" value="4"></label>
         </div>
@@ -341,7 +341,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 
   var SAMPLE_QUAD = [{ x: 230, y: 150 }, { x: 960, y: 185 }, { x: 935, y: 760 }, { x: 205, y: 735 }];
   var S = {
-    bg: null, bgW: 0, bgH: 0, quad: [], areaW: 100, areaH: 100, cols: 4, rows: 4,
+    bg: null, bgW: 0, bgH: 0, quad: [], areaW: 20, areaH: 20, cols: 4, rows: 4,
     opacity: 0.65, mode: 'full', onlyCell: true, focus: false, grid: true, locked: false,
     cell: { c: 1, r: 1 }, done: new Set(), srcFull: null, srcEdge: null, live: false, stream: null, track: null, trackState: [], fit: 'contain', ds: 1, dx: 0, dy: 0
   };
@@ -1402,7 +1402,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
   }
   function useSample() {
     stopLive(false); wallSample = true; designSample = true; S.locked = false; $('lock').checked = false; S.focus = false; $('focus').checked = false;
-    S.areaW = 100; S.areaH = 100; S.cols = 4; S.rows = 4; S.done.clear(); S.cell = { c: 1, r: 1 };
+    S.areaW = 20; S.areaH = 20; S.cols = 4; S.rows = 4; S.done.clear(); S.cell = { c: 1, r: 1 };
     syncFields(); setWall(makeSampleWall(), 1200, 900); resetDesignFit(); setDesign(makeSampleDesign(), false); refreshCell(); updateTag(); note('');
   }
 
