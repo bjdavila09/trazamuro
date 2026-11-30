@@ -148,6 +148,7 @@ details.step > summary { cursor: pointer; font-weight: 600; min-height: 36px; di
   header.top .sub { display: none; }
 }
 body.collapsed header.top { display: none; }
+body.collapsed #note { display: none; }
 .resume { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.45); }
 .resume[hidden] { display: none; }
 .guide-card { max-height: calc(100vh - 32px); overflow-y: auto; }
@@ -1364,7 +1365,8 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
   }
 
   /* ---------- interfaz ---------- */
-  function note(msg) { var n = $('note'); n.textContent = msg || ''; n.hidden = !msg; }
+  var noteTimer = 0;
+  function note(msg) { var n = $('note'); clearTimeout(noteTimer); n.textContent = msg || ''; n.hidden = !msg; if (msg) noteTimer = setTimeout(function () { n.hidden = true; }, msg.length > 120 ? 16000 : 8000); }
   function updateTag() {
     var t = $('tag');
     if (wallSample && designSample) t.textContent = 'Ejemplo cargado';
