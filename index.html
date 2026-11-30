@@ -159,6 +159,7 @@ body.collapsed header.top { display: none; }
   .tab svg { width: 20px; height: 20px; }
 }
 html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}
+.btn:disabled{opacity:.55;cursor:not-allowed}.guide{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.62);display:grid;place-items:center;padding:20px}.guide-card{width:min(460px,100%);background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 18px 60px rgba(0,0,0,.3)}.guide-card h2{font:700 24px var(--font-display);margin:10px 0}.guide-card p{line-height:1.55}.guide-progress{font:12px var(--font-mono);color:var(--muted);margin:14px 0}.guide-card .row{justify-content:flex-end}.guide-card .tag{display:inline-block}.visually-focused{outline:3px solid var(--focus)!important;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -173,7 +174,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
 
   <main class="layout">
     <section class="stage-col">
-      <div class="stage" id="stage"><canvas id="cv" aria-label="Vista de la pared con el diseño superpuesto"></canvas></div>
+      <div class="stage" id="stage"><canvas id="cv" aria-label="Vista de la pared con el diseño superpuesto"></canvas></div><p id="canvasHelp" class="sr">Vista interactiva. Usa los controles de ajuste de esquinas para posicionar con precisión, o enfoca esta vista y usa las flechas.</p>
       <div class="cellbar">
         <button class="btn" id="prevBar" type="button" aria-label="Celda anterior">‹</button>
         <div class="cellbar-name"><b id="cellNameBar">B2</b><span id="cellSubBar"></span></div>
@@ -199,7 +200,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
         <button class="tab" type="button" role="tab" data-tab="instalar" aria-selected="false" id="tabInstall"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Instalar</span></button>
       </nav>
 
-      <section class="step" data-tab="pared">
+      <section class="step" data-tab="pared" role="tabpanel" aria-label="Pared">
         <h2>Pared</h2>
         <div class="row">
           <button class="btn primary" id="liveBtn" type="button">Cámara en vivo</button>
@@ -216,7 +217,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
         <p class="help" id="orientNote">Con el celular plano sobre el cuaderno, la pantalla no sabe cuál es arriba y no gira sola. Aquí eliges tú la orientación.</p>
       </section>
 
-      <section class="step" data-tab="diseno">
+      <section class="step" data-tab="diseno" role="tabpanel" aria-label="Diseño">
         <h2>Diseño</h2>
         <div class="row">
           <label class="btn"><input class="sr" id="designFile" type="file" accept="image/*">Elegir imagen</label>
@@ -239,7 +240,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
         <p class="help">«Girar 90°» pone el diseño de lado: si lo cargaste horizontal y lo quieres vertical, o al revés. Cada toque gira un cuarto de vuelta.</p>
       </section>
 
-      <section class="step" data-tab="area">
+      <section class="step" data-tab="area" role="tabpanel" aria-label="Área">
         <h2>Área y celdas</h2>
         <div class="fields">
           <label class="field"><span>Ancho (cm)</span><input id="areaW" type="number" inputmode="decimal" min="5" max="3000" step="1" value="20"></label>
@@ -249,7 +250,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
         </div>
       </section>
 
-      <section class="step" data-tab="area">
+      <section class="step" data-tab="area" role="tabpanel" aria-label="Área">
         <h2>Patrón de referencia</h2>
         <p class="help">Pega cerca del área, fuera de donde vas a pintar, una hoja con un garabato o un dibujo con mucho detalle. Debe quedar fija y a la vista de la cámara. No hace falta pegar nada dentro del área.</p>
         <p class="help">1. Con la cámara en vivo, arrastra los puntos 1 a 4 hasta las esquinas del área: arriba izquierda, arriba derecha, abajo derecha y abajo izquierda.<br>2. Toca «Fijar patrón». Desde ahí el dibujo se mantiene sobre la pared aunque muevas un poco el celular.</p>
@@ -262,7 +263,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
         <p class="help">Para mover las esquinas después de fijar el patrón, toca «Detener patrón», ajústalas y vuelve a fijarlo.</p>
       </section>
 
-      <details class="step" data-tab="area">
+      <details class="step" data-tab="area" role="tabpanel" aria-label="Opciones avanzadas de área">
         <summary>Avanzado: marcas negras y cuadrícula de marcas</summary>
         <div class="adv">
         <h3>Esquinas con marcas</h3>
@@ -286,11 +287,17 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
         </div>
         <label class="check"><input id="autoCell" type="checkbox" checked>Elegir la celda a la que apunta la cámara</label>
         <div class="row"><button class="btn primary" id="gridBtn" type="button">Reconocer cuadrícula</button></div>
+        <div class="adv" aria-label="Ajuste accesible de esquinas">
+          <h3>Ajustar esquinas sin arrastrar</h3>
+          <label class="field"><span>Esquina seleccionada</span><select id="cornerSelect" class="btn" aria-label="Seleccionar esquina"><option value="0">1 · Arriba izquierda</option><option value="1">2 · Arriba derecha</option><option value="2">3 · Abajo derecha</option><option value="3">4 · Abajo izquierda</option></select></label>
+          <div class="row"><button class="btn" id="cornerLeft" type="button" aria-label="Mover esquina a la izquierda">←</button><button class="btn" id="cornerUp" type="button" aria-label="Mover esquina hacia arriba">↑</button><button class="btn" id="cornerDown" type="button" aria-label="Mover esquina hacia abajo">↓</button><button class="btn" id="cornerRight" type="button" aria-label="Mover esquina a la derecha">→</button></div>
+          <p class="help">Selecciona una esquina y usa las flechas. Mantén Mayús para moverla con pasos mayores. También puedes seleccionar una esquina en la vista y usar las flechas del teclado.</p>
+        </div>
         <p class="help" id="gridStatus" role="status">Aleja el celular hasta ver todas las marcas completas y toca «Reconocer cuadrícula». Con la cámara en vivo se sigue sola mientras veas al menos 4 marcas.</p>
         </div>
       </details>
 
-      <section class="step" data-tab="dibujar">
+      <section class="step" data-tab="dibujar" role="tabpanel" aria-label="Dibujar">
         <h2>Dibujar</h2>
         <div class="fields pulserow">
           <label class="field"><span>Pulso mín %</span><input id="pulseMin" type="number" inputmode="numeric" min="0" max="95" step="5" value="15"></label>
@@ -309,7 +316,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
         <label class="check"><input id="keepAwake" type="checkbox" checked>Mantener la pantalla encendida</label>
       </section>
 
-      <section class="step" data-tab="celda">
+      <section class="step" data-tab="celda" role="tabpanel" aria-label="Celda activa">
         <h2>Celda activa</h2>
         <div class="cellhead"><div class="cellname" id="cellName">B2</div></div>
         <div class="cellmeta" id="cellMeta"></div>
@@ -320,15 +327,23 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
           <button class="btn" id="nextBtn" type="button">Siguiente ›</button>
           <button class="btn primary" id="doneBtn" type="button">Marcar como hecha</button>
         </div>
+        <hr style="border:0;border-top:1px solid var(--line);margin:16px 0 10px">
+        <h3 style="font-size:14px;margin:0 0 8px">Proyecto</h3>
+        <p class="help" id="saveStatus" role="status">El proyecto se guarda automáticamente en este dispositivo.</p>
+        <div class="row"><button class="btn" id="exportBtn" type="button">Exportar proyecto</button><label class="btn"><input class="sr" id="importFile" type="file" accept="application/json,.json">Importar proyecto</label></div>
+        <div class="row" style="margin-top:8px"><button class="btn" id="guideBtn" type="button">Mostrar guía inicial</button></div>
       </section>
 
-      <section class="step" id="installStep" data-tab="instalar">
+      <section class="step" id="installStep" data-tab="instalar" role="tabpanel" aria-label="Instalar">
         <h2>Instalar en el celular</h2>
         <div class="row"><button class="btn primary" id="installBtn" type="button">Instalar como app</button></div>
         <p class="help" id="installHelp">Crea un icono en la pantalla de inicio que abre la página como una app, sin pegar el enlace cada vez. Si el aviso de instalación no aparece, te muestro cómo hacerlo desde el menú del navegador.</p>
       </section>
     </aside>
   </main>
+  <div id="guide" class="guide" role="dialog" aria-modal="true" aria-labelledby="guideTitle" hidden>
+    <div class="guide-card"><p class="tag">RECORRIDO RÁPIDO</p><h2 id="guideTitle">Empieza a trazar</h2><p id="guideText">Carga una foto de la pared o activa la cámara en vivo.</p><div class="guide-progress" id="guideProgress">Paso 1 de 5</div><div class="row"><button class="btn" id="guideSkip" type="button">Cerrar</button><button class="btn" id="guideBack" type="button">Atrás</button><button class="btn primary" id="guideNext" type="button">Siguiente</button></div></div>
+  </div>
   <video id="vid" class="vid" playsinline muted></video>
 </div>
 
@@ -694,10 +709,10 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
     ctx.fillStyle = (getComputedStyle(document.documentElement).getPropertyValue('--stage').trim()) || '#111';
     ctx.fillRect(0, 0, cw, ch);
     if (!(S.bg === vid && vid.readyState < 2)) { try { ctx.drawImage(S.bg, view.tx, view.ty, S.bgW * view.s, S.bgH * view.s); } catch (e) {} }
-    if (H) { drawWarp(dragging >= 0 ? 0.5 : (S.live ? 0.6 : 1)); drawOverlay(); }
+    if (H) { drawWarp(dragging >= 0 ? 0.4 : (S.live ? 0.38 : 1)); drawOverlay(); }
     drawHandles(); drawLoupe();
   }
-  var fcount = 0;
+  var fcount = 0, lastFrameRender=0;
   function tick() {
     if (S.live && S.bg === vid && vid.videoWidth && (vid.videoWidth !== S.bgW || vid.videoHeight !== S.bgH)) {
       /* el celular giró y la cámara cambió de formato: se ajustan las medidas para no deformar la imagen */
@@ -706,8 +721,12 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
     }
     if (S.live && S.track && (++fcount % 2 === 0)) runTrack();
     if (S.pulse) dirty = true;
-    if (S.live || dirty) { dirty = false; render(); }
-    requestAnimationFrame(tick);
+    var now=performance.now();
+    if (S.live && (dirty || now-lastFrameRender>66)) { dirty = false; render(); lastFrameRender=now; }
+    else if (!S.live && dirty) { dirty=false; render(); }
+    loadSavedProject();
+  try { if (!localStorage.getItem('trazamuro-guide-seen')) setTimeout(function(){showGuide(0)},450); } catch(e) {}
+  requestAnimationFrame(tick);
   }
   /* pulso: la opacidad sube y baja entre el mínimo y 100% en cada período */
   function effOpacity() {
@@ -1314,6 +1333,56 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
     }
   }
 
+  /* ---------- proyecto local, importación/exportación y guía ---------- */
+  var DB_NAME = 'trazamuro-projects', DB_STORE = 'state', saveTimer = 0, dbPromise = null;
+  function openDB() {
+    if (!('indexedDB' in window)) return Promise.reject(new Error('IndexedDB no disponible'));
+    if (!dbPromise) dbPromise = new Promise(function (resolve, reject) {
+      var req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = function () { if (!req.result.objectStoreNames.contains(DB_STORE)) req.result.createObjectStore(DB_STORE); };
+      req.onsuccess = function () { resolve(req.result); }; req.onerror = function () { reject(req.error); };
+    });
+    return dbPromise;
+  }
+  function canvasData(canvas) { try { return canvas && canvas.toDataURL('image/jpeg', 0.88); } catch (e) { return null; } }
+  function captureProject() {
+    if (!S.bg || S.bg === vid) return null;
+    var designCanvas = document.createElement('canvas');
+    if (S.srcFull) { designCanvas.width = S.srcFull.w; designCanvas.height = S.srcFull.h; designCanvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(S.srcFull.data), S.srcFull.w, S.srcFull.h), 0, 0); }
+    return {version:1, wall:canvasData(S.bg), design:canvasData(designCanvas), quad:S.quad, areaW:S.areaW, areaH:S.areaH, cols:S.cols, rows:S.rows, opacity:S.opacity, mode:S.mode, onlyCell:S.onlyCell, focus:S.focus, grid:S.grid, cell:S.cell, done:Array.from(S.done), fit:S.fit, ds:S.ds, dx:S.dx, dy:S.dy, cover:$('cover').checked, updated:new Date().toISOString()};
+  }
+  function setSaveStatus(text) { var el=$('saveStatus'); if (el) el.textContent=text; }
+  function persistProject() {
+    clearTimeout(saveTimer); saveTimer=setTimeout(function () {
+      var data=captureProject(); if (!data) { setSaveStatus('El proyecto de cámara en vivo no se guarda hasta congelar la imagen.'); return; }
+      openDB().then(function(db){return new Promise(function(resolve,reject){var tx=db.transaction(DB_STORE,'readwrite');tx.objectStore(DB_STORE).put(data,'current');tx.oncomplete=resolve;tx.onerror=function(){reject(tx.error)};});})
+        .then(function(){setSaveStatus('Guardado automáticamente · '+new Date().toLocaleTimeString());})
+        .catch(function(){setSaveStatus('No se pudo guardar automáticamente. Exporta el proyecto como copia de seguridad.');});
+    }, 900);
+  }
+  function decodeData(url) { return new Promise(function(resolve,reject){ if(!url){resolve(null);return;} var im=new Image(); im.onload=function(){var c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);resolve(c);};im.onerror=reject;im.src=url; }); }
+  function restoreProject(data) {
+    if (!data || data.version !== 1 || !data.wall || !data.design) throw new Error('El archivo no tiene un formato de proyecto compatible.');
+    return Promise.all([decodeData(data.wall),decodeData(data.design)]).then(function(imgs){
+      stopLive(false); stopTrack(); wallSample=false; designSample=false;
+      S.areaW=Number(data.areaW)||20; S.areaH=Number(data.areaH)||20; S.cols=Math.max(1,Math.min(12,Number(data.cols)||4)); S.rows=Math.max(1,Math.min(12,Number(data.rows)||4));
+      S.quad=Array.isArray(data.quad)&&data.quad.length===4?data.quad:S.quad; S.opacity=Number(data.opacity)||.65; S.mode=data.mode==='edges'?'edges':'full'; S.onlyCell=data.onlyCell!==false; S.focus=!!data.focus; S.grid=data.grid!==false; S.cell=data.cell||{c:0,r:0}; S.cell.c=Math.max(0,Math.min(S.cols-1,Number(S.cell.c)||0));S.cell.r=Math.max(0,Math.min(S.rows-1,Number(S.cell.r)||0)); S.done=new Set(data.done||[]); S.fit=data.fit||'contain';S.ds=Number(data.ds)||1;S.dx=Number(data.dx)||0;S.dy=Number(data.dy)||0;
+      syncFields(); $('opacity').value=Math.round(S.opacity*100);$('opacityOut').textContent=Math.round(S.opacity*100)+'%';$('cover').checked=data.cover!==false;$('onlyCell').checked=S.onlyCell;$('focus').checked=S.focus;$('grid').checked=S.grid;
+      setWall(imgs[0],imgs[0].width,imgs[0].height);setDesign(imgs[1],false);$('fit'+(S.fit==='contain'?'Contain':S.fit==='cover'?'Cover':'Stretch')).checked=true;refreshCell();updateTag();note('Proyecto recuperado.');dirty=true;persistProject();
+    });
+  }
+  function loadSavedProject() { openDB().then(function(db){return new Promise(function(resolve,reject){var r=db.transaction(DB_STORE).objectStore(DB_STORE).get('current');r.onsuccess=function(){resolve(r.result)};r.onerror=function(){reject(r.error)};});}).then(function(d){if(d)restoreProject(d).catch(function(){setSaveStatus('Había un guardado anterior, pero no se pudo recuperar.');});}).catch(function(){setSaveStatus('Guardado local no disponible en este navegador. Usa exportar/importar.');}); }
+  function exportProject() { var d=captureProject(); if(!d){note('Congela primero la cámara para incluir la pared en el proyecto.');return;} var blob=new Blob([JSON.stringify(d)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='trazamuro-proyecto.json';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000); }
+  $('exportBtn').addEventListener('click',exportProject);
+  $('importFile').addEventListener('change',function(e){var f=e.target.files[0];e.target.value='';if(!f)return;var r=new FileReader();r.onload=function(){try{restoreProject(JSON.parse(r.result));}catch(err){note('No pude importar el proyecto: '+(err.message||'archivo no válido'));}};r.readAsText(f);});
+  var guideSteps=[{tab:'pared',title:'1. Prepara la pared',text:'Carga una foto o activa la cámara en vivo. En vivo, coloca el celular estable y concede permiso de cámara.'},{tab:'diseno',title:'2. Carga tu diseño',text:'Elige una imagen y ajusta tamaño, encuadre y posición. El ejemplo sirve para probar antes de empezar.'},{tab:'area',title:'3. Define el área',text:'Indica el tamaño real y el número de columnas y filas. Ajusta las cuatro esquinas del área en la vista.'},{tab:'area',title:'4. Calibra si necesitas seguimiento',text:'Puedes fijar el patrón de referencia o reconocer las marcas. Para un trazado estático, basta con alinear las esquinas.'},{tab:'dibujar',title:'5. Traza celda por celda',text:'Ajusta opacidad, selecciona la celda y márcala como hecha al terminar. El progreso se guarda automáticamente.'}];
+  var guideIndex=0;
+  function showGuide(i){guideIndex=Math.max(0,Math.min(guideSteps.length-1,i));var x=guideSteps[guideIndex];$('guideTitle').textContent=x.title;$('guideText').textContent=x.text;$('guideProgress').textContent='Paso '+(guideIndex+1)+' de '+guideSteps.length;$('guideBack').disabled=guideIndex===0;$('guideNext').textContent=guideIndex===guideSteps.length-1?'Terminar':'Siguiente';$('guide').hidden=false;setTab(x.tab);$('guideNext').focus();}
+  function closeGuide(){ $('guide').hidden=true;try{localStorage.setItem('trazamuro-guide-seen','1')}catch(e){} }
+  $('guideBtn').addEventListener('click',function(){showGuide(0)});$('guideSkip').addEventListener('click',closeGuide);$('guideBack').addEventListener('click',function(){showGuide(guideIndex-1)});$('guideNext').addEventListener('click',function(){if(guideIndex>=guideSteps.length-1)closeGuide();else showGuide(guideIndex+1)});
+  /* Save after meaningful changes, but never serialize the live video on every frame. */
+  var saveObserver=new MutationObserver(function(){}); // explicit scheduling is used by the state-changing handlers below
+
   /* ---------- interfaz ---------- */
   function note(msg) { var n = $('note'); n.textContent = msg || ''; n.hidden = !msg; }
   function updateTag() {
@@ -1362,7 +1431,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
   function setTab(name, collapse) {
     if (TABS.indexOf(name) < 0) name = 'pared';
     curTab = name; collapsed = !!collapse;
-    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.setAttribute('aria-selected', !collapsed && b.dataset.tab === name ? 'true' : 'false'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) { b.setAttribute('aria-selected', !collapsed && b.dataset.tab === name ? 'true' : 'false'); b.tabIndex = (!collapsed && b.dataset.tab === name) ? 0 : -1; });
     Array.prototype.forEach.call(document.querySelectorAll('.step[data-tab]'), function (s) { s.hidden = collapsed || s.dataset.tab !== name; });
     document.body.classList.toggle('collapsed', collapsed);
     try { localStorage.setItem('trazamuro-tab', name); } catch (e) {}
@@ -1406,6 +1475,11 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
     syncFields(); setWall(makeSampleWall(), 1200, 900); resetDesignFit(); setDesign(makeSampleDesign(), false); refreshCell(); updateTag(); note('');
   }
 
+  var activeCorner=0; function moveCorner(dx,dy,large){var p=S.quad[activeCorner];if(!p)return;var d=large?10:2; p.x=Math.max(0,Math.min(S.bgW,p.x+dx*d));p.y=Math.max(0,Math.min(S.bgH,p.y+dy*d));dirty=true;persistProject();}
+  $('cornerSelect').addEventListener('change',function(){activeCorner=+this.value;});
+  $('cornerLeft').addEventListener('click',function(){moveCorner(-1,0,false)});$('cornerRight').addEventListener('click',function(){moveCorner(1,0,false)});$('cornerUp').addEventListener('click',function(){moveCorner(0,-1,false)});$('cornerDown').addEventListener('click',function(){moveCorner(0,1,false)});
+  cv.tabIndex=0;cv.setAttribute('role','application');cv.setAttribute('aria-describedby','canvasHelp');
+  document.addEventListener('keydown',function(e){if(e.target.matches('input,textarea,select,button')||$('guide').hidden===false)return;if(document.activeElement===cv){if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();moveCorner(e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0,e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0,e.shiftKey);}}});
   cv.addEventListener('pointerdown', function (e) {
     var rect = cv.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
     if (S.bg && !S.locked && !S.focus && !(S.track && (S.track.grid || S.track.pat))) {
@@ -1508,6 +1582,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
   window.addEventListener('appinstalled', function () { deferredInstall = null; $('tabInstall').hidden = true; setTab('pared'); });
   if (isStandalone()) $('tabInstall').hidden = true;
   setTab('pared'); /* siempre se abre en Pared, con «Cámara en vivo» como primera opción */
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){var panel=document.querySelector('.step[data-tab="'+b.dataset.tab+'"]');if(panel){if(!panel.id)panel.id='panel-'+b.dataset.tab;b.setAttribute('aria-controls',panel.id);panel.setAttribute('aria-labelledby',b.id||('tab-'+b.dataset.tab));if(!b.id)b.id='tab-'+b.dataset.tab;}});
 
   /* pantalla encendida: mientras dibujas no tocas el celular y la pantalla se apagaba */
   var wl = null;
@@ -1521,6 +1596,7 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
   document.addEventListener('pointerdown', wakeOn);
   wakeOn();
   $('tabs').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('.tab') : null; if (b) setTab(b.dataset.tab, b.dataset.tab === curTab && !collapsed); });
+  $('tabs').addEventListener('keydown',function(e){if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;var bs=Array.from(document.querySelectorAll('.tab:not([hidden])'));var ix=bs.indexOf(document.activeElement);if(ix<0)return; e.preventDefault(); ix=e.key==='Home'?0:e.key==='End'?bs.length-1:(ix+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;bs[ix].focus();setTab(bs[ix].dataset.tab,false);});
   $('installBtn').addEventListener('click', async function () {
     var help = $('installHelp');
     if (deferredInstall) {
@@ -1536,6 +1612,9 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
 
+  document.addEventListener('input',function(e){if(e.target.closest('.guide'))return;persistProject();});
+  document.addEventListener('change',function(e){if(e.target.closest('.guide'))return;persistProject();});
+  document.addEventListener('click',function(e){if(e.target.closest('.guide')||e.target.id==='exportBtn'||e.target.id==='importFile')return;persistProject();});
   if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(stage.parentNode);
   window.addEventListener('resize', resize);
   if (window.matchMedia) { var mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', function () { dirty = true; }); }
@@ -1543,6 +1622,8 @@ html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset
   S.bg = makeSampleWall(); S.bgW = 1200; S.bgH = 900; S.quad = SAMPLE_QUAD.map(function (p) { return { x: p.x, y: p.y }; });
   setDesign(makeSampleDesign(), false);
   syncFields(); refreshCell(); updateTag(); resize();
+  loadSavedProject();
+  try { if (!localStorage.getItem('trazamuro-guide-seen')) setTimeout(function(){showGuide(0)},450); } catch(e) {}
   requestAnimationFrame(tick);
 })();
 </script>
