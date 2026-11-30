@@ -53,6 +53,10 @@ body {
 }
 .app { max-width: 1180px; margin: 0 auto; }
 header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 18px; }
+header.top .lang { order: 1; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; align-self: center; padding: 2px 4px 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); }
+header.top .tag { order: 2; }
+header.top .lang svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+header.top .lang select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: var(--fg); font: 600 13px var(--font-body); padding: 6px 8px 6px 2px; min-height: 32px; width: auto; cursor: pointer; }
 h1 { font: 700 28px/1.1 var(--font-display); margin: 0; letter-spacing: -0.01em; }
 .sub { margin: 0; color: var(--muted); flex: 1 1 320px; max-width: 62ch; }
 .tag { font: 500 12px var(--font-mono); border: 1px solid var(--line); border-radius: 99px; padding: 3px 9px; color: var(--muted); }
@@ -183,6 +187,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
     <h1>Trazamuro</h1>
     <p class="sub">Proyecta tu diseño sobre la pared, marca las esquinas y dibuja celda por celda.</p>
     <span id="tag" class="tag">Ejemplo cargado</span>
+    <label class="lang" title="Idioma"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.2 3.6 8.5s-1.2 6.1-3.6 8.5c-2.4-2.4-3.6-5.2-3.6-8.5S9.6 5.9 12 3.5z"/></svg><select id="lang" aria-label="Idioma"><option value="es" selected>ES</option></select></label>
   </header>
 
   <main class="layout">
@@ -1671,6 +1676,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
     $('resumeNo').onclick = function () { $('resume').hidden = true; kvDel('proj').catch(function () {}); kvDel('design').catch(function () {}); saveReady = true; };
   }
 
+  $('lang').addEventListener('change', function () { document.documentElement.lang = this.value; });
   /* ---------- guía inicial ---------- */
   var GUIDE = [
     { t: 'Bienvenido a Trazamuro', b: '<p>La app pone tu diseño sobre la cámara y lo divide en celdas. Tú dibujas una celda a la vez, con la referencia justo encima de tu superficie.</p><ul><li>Funciona con una pared o con un cuaderno, con el celular fijo en un soporte.</li><li>Son 5 pasos cortos: Pared, Diseño, Área, Seguimiento y Primer trazado.</li></ul><p>Puedes volver a esta guía cuando quieras con el botón <b>Ayuda</b> del menú de abajo.</p>' },
