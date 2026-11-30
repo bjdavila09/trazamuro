@@ -125,6 +125,9 @@ canvas#cv { display: block; touch-action: none; cursor: crosshair; }
 .tab[aria-selected="true"] { color: var(--accent-fg); background: var(--accent); }
 .tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .cellbar { display: flex; align-items: center; gap: 8px; }
+details.fine { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px 8px; }
+details.fine > summary { cursor: pointer; font-weight: 600; min-height: 34px; display: flex; align-items: center; }
+.btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 details.step > summary { cursor: pointer; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
 .adv { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .adv h3 { font-size: 14px; margin: 6px 0 0; }
@@ -246,16 +249,20 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
           <label class="btn"><input class="sr" id="designFile" type="file" accept="image/*">Elegir imagen</label>
           <button class="btn" id="sampleBtn" type="button">Usar ejemplo</button>
         </div>
-        <div class="seg three" role="radiogroup" aria-label="Ajuste del diseño">
-          <label class="opt"><input class="sr" type="radio" name="fit" id="fitContain" value="contain" checked><span>Ajustar</span></label>
-          <label class="opt"><input class="sr" type="radio" name="fit" id="fitCover" value="cover"><span>Llenar</span></label>
-          <label class="opt"><input class="sr" type="radio" name="fit" id="fitStretch" value="stretch"><span>Estirar</span></label>
+        <div class="row">
+          <button class="btn primary" id="fitBtn" type="button">Ajustar</button>
+          <button class="btn" id="stretchBtn" type="button" aria-pressed="false">Estirar: off</button>
         </div>
-        <div class="slider"><label for="dsize">Tamaño</label><input id="dsize" type="range" min="10" max="300" value="100"><output id="dsizeOut" for="dsize">100%</output></div>
-        <div class="slider"><label for="dx">Mover ↔</label><input id="dx" type="range" min="-100" max="100" value="0"><output id="dxOut" for="dx">0%</output></div>
-        <div class="slider"><label for="dy">Mover ↕</label><input id="dy" type="range" min="-100" max="100" value="0"><output id="dyOut" for="dy">0%</output></div>
+        <p class="help" id="gestureHint">Mueve y cambia el diseño con los dedos sobre la imagen: un dedo lo arrastra, dos dedos lo agrandan o reducen, y doble toque lo vuelve a encajar.</p>
         <p class="help" id="designInfo"></p>
-        <p class="help">Ajustar: entra completo sin deformarse. Llenar: cubre toda el área y recorta lo que sobre. Estirar: se deforma para ocupar toda el área. El área es el rectángulo que marcaste con las 4 esquinas.</p>
+        <details class="fine"><summary>Ajuste fino</summary>
+          <div class="slider"><label for="dsize">Tamaño</label><input id="dsize" type="range" min="10" max="300" value="100"><output id="dsizeOut" for="dsize">100%</output></div>
+          <div class="slider"><label for="dw">Ancho</label><input id="dw" type="range" min="10" max="500" value="100"><output id="dwOut" for="dw">100%</output></div>
+          <div class="slider"><label for="dh">Alto</label><input id="dh" type="range" min="10" max="500" value="100"><output id="dhOut" for="dh">100%</output></div>
+          <div class="slider"><label for="dx">Mover ↔</label><input id="dx" type="range" min="-100" max="100" value="0"><output id="dxOut" for="dx">0%</output></div>
+          <div class="slider"><label for="dy">Mover ↕</label><input id="dy" type="range" min="-100" max="100" value="0"><output id="dyOut" for="dy">0%</output></div>
+        </details>
+        <p class="help"><b>Ajustar</b> encaja el diseño en el área y lo centra. Si ya está encajado, alterna entre verlo entero dentro del área y cubrirla toda. <b>Estirar</b> activo: abre o cierra los dedos en vertical para cambiar solo el alto, en horizontal para cambiar solo el ancho, y en diagonal para cambiar los dos. El área es el rectángulo de las 4 esquinas.</p>
         <div class="row" style="margin-top:8px">
           <button class="btn" id="designRotate" type="button">Girar 90°</button>
           <button class="btn" id="designReset" type="button">Restablecer tamaño</button>
@@ -391,7 +398,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
   var S = {
     bg: null, bgW: 0, bgH: 0, quad: [], areaW: 20, areaH: 20, cols: 4, rows: 4,
     opacity: 0.65, mode: 'full', onlyCell: true, focus: false, grid: true, locked: false,
-    cell: { c: 1, r: 1 }, done: new Set(), srcFull: null, srcEdge: null, live: false, stream: null, track: null, trackState: [], fit: 'contain', ds: 1, dx: 0, dy: 0
+    cell: { c: 1, r: 1 }, done: new Set(), srcFull: null, srcEdge: null, live: false, stream: null, track: null, trackState: [], fit: 'contain', ds: 1, dx: 0, dy: 0, sx: 1, sy: 1
   };
   var wallSample = true, designSample = true;
   var cw = 0, ch = 0, dpr = 1, view = { s: 1, tx: 0, ty: 0 }, dirty = true, dragging = -1, grab = { dx: 0, dy: 0 }, H = null;
@@ -1396,17 +1403,15 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
       if (S.fit === 'contain') { if (ia > asp) hf = asp / ia; else wf = ia / asp; }
       else { if (ia > asp) wf = ia / asp; else hf = asp / ia; }
     }
-    return { wf: wf, hf: hf, w: wf * S.ds * S.areaW, h: hf * S.ds * S.areaH };
+    return { wf: wf * S.sx, hf: hf * S.sy, w: wf * S.sx * S.ds * S.areaW, h: hf * S.sy * S.ds * S.areaH };
   }
   function refreshDesign() {
     var b = designBox();
-    $('designInfo').textContent = 'El diseño mide ' + fmt(b.w) + ' × ' + fmt(b.h) + ' cm' + ((b.wf * S.ds > 1.001 || b.hf * S.ds > 1.001) ? '. Lo que sale del área marcada no se dibuja.' : '.');
+    $('designInfo').textContent = 'Encaje: ' + (S.fit === 'cover' ? 'cubriendo toda el área' : 'entero dentro del área') + '. El diseño mide ' + fmt(b.w) + ' × ' + fmt(b.h) + ' cm' + ((b.wf * S.ds > 1.001 || b.hf * S.ds > 1.001) ? '. Lo que sale del área marcada no se dibuja.' : '.');
   }
   function resetDesignFit() {
-    S.ds = 1; S.dx = 0; S.dy = 0;
-    $('dsize').value = 100; $('dx').value = 0; $('dy').value = 0;
-    $('dsizeOut').textContent = '100%'; $('dxOut').textContent = '0%'; $('dyOut').textContent = '0%';
-    refreshDesign();
+    S.ds = 1; S.dx = 0; S.dy = 0; S.sx = 1; S.sy = 1;
+    syncDesignUI();
   }
   var TABS = ['pared', 'diseno', 'area', 'dibujar', 'celda', 'instalar'];
   var curTab = 'pared', collapsed = false;
@@ -1459,6 +1464,10 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
 
   cv.addEventListener('pointerdown', function (e) {
     var rect = cv.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
+    if (designEdit()) {
+      dptr[e.pointerId] = { x: x, y: y }; try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+      dBaseline(Object.keys(dptr).length === 1); return;
+    }
     if (S.bg && !S.locked && !S.focus && !(S.track && (S.track.grid || S.track.pat))) {
       var best = -1, bd = 36;
       S.quad.forEach(function (p, i) { var sp = toScr(p), d = Math.hypot(sp.x - x, sp.y - y); if (d < bd) { bd = d; best = i; } });
@@ -1472,12 +1481,24 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
     selectCellAt(x, y);
   });
   cv.addEventListener('pointermove', function (e) {
+    if (dptr[e.pointerId]) { var r0 = cv.getBoundingClientRect(); dptr[e.pointerId] = { x: e.clientX - r0.left, y: e.clientY - r0.top }; dMove(); return; }
     if (dragging < 0) return;
     var rect = cv.getBoundingClientRect(), b = toBg(e.clientX - rect.left + grab.dx, e.clientY - rect.top + grab.dy);
     S.quad[dragging] = { x: Math.max(0, Math.min(S.bgW, b.x)), y: Math.max(0, Math.min(S.bgH, b.y)) };
     dirty = true;
   });
-  function endDrag() { if (dragging >= 0) { dragging = -1; dirty = true; } }
+  function endDrag(e) {
+    if (e && dptr[e.pointerId]) {
+      var wasTap = dg && dg.n === 1 && dg.moved < 10 && Date.now() - dg.t < 300 && Object.keys(dptr).length === 1;
+      delete dptr[e.pointerId];
+      if (wasTap && e.type === 'pointerup') {
+        var now = Date.now();
+        if (now - lastTapT < 350) { lastTapT = 0; S.ds = 1; S.dx = 0; S.dy = 0; S.sx = 1; S.sy = 1; syncDesignUI(); dirty = true; } else lastTapT = now;
+      }
+      dBaseline(); return;
+    }
+    if (dragging >= 0) { dragging = -1; dirty = true; }
+  }
   cv.addEventListener('pointerup', endDrag);
   cv.addEventListener('pointercancel', endDrag);
 
@@ -1537,9 +1558,66 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
   bindDS('dsize', 'dsizeOut', function (v) { S.ds = v / 100; });
   bindDS('dx', 'dxOut', function (v) { S.dx = v / 100; });
   bindDS('dy', 'dyOut', function (v) { S.dy = v / 100; });
-  Array.prototype.forEach.call(document.querySelectorAll('input[name="fit"]'), function (el) {
-    el.addEventListener('change', function () { if (el.checked) { S.fit = el.value; refreshDesign(); dirty = true; } });
+  bindDS('dw', 'dwOut', function (v) { S.sx = v / 100; });
+  bindDS('dh', 'dhOut', function (v) { S.sy = v / 100; });
+  function syncDesignUI() {
+    var map = { dsize: S.ds, dx: S.dx, dy: S.dy, dw: S.sx, dh: S.sy };
+    Object.keys(map).forEach(function (k) { var v = Math.round(map[k] * 100); $(k).value = v; $(k + 'Out').textContent = v + '%'; });
+    refreshDesign();
+  }
+  function isNeutral() { return Math.abs(S.ds - 1) < 0.01 && Math.abs(S.dx) < 0.01 && Math.abs(S.dy) < 0.01 && Math.abs(S.sx - 1) < 0.01 && Math.abs(S.sy - 1) < 0.01; }
+  $('fitBtn').addEventListener('click', function () {
+    if (isNeutral()) S.fit = S.fit === 'cover' ? 'contain' : 'cover';
+    S.ds = 1; S.dx = 0; S.dy = 0; S.sx = 1; S.sy = 1; syncDesignUI(); dirty = true;
   });
+  var stretchOn = false;
+  $('stretchBtn').addEventListener('click', function () {
+    stretchOn = !stretchOn; this.classList.toggle('on', stretchOn); this.setAttribute('aria-pressed', stretchOn ? 'true' : 'false');
+    this.textContent = stretchOn ? 'Estirar: on' : 'Estirar: off';
+    $('gestureHint').textContent = stretchOn ? 'Estirar activo: abre o cierra los dedos en vertical para el alto, en horizontal para el ancho, en diagonal para los dos. Un dedo mueve el diseño.' : 'Mueve y cambia el diseño con los dedos sobre la imagen: un dedo lo arrastra, dos dedos lo agrandan o reducen, y doble toque lo vuelve a encajar.';
+  });
+  /* gestos sobre la imagen (solo en la pestaña Diseño con las opciones abiertas) */
+  var dptr = {}, dg = null, lastTapT = 0;
+  function designEdit() { return curTab === 'diseno' && !collapsed && !!S.srcFull && !!H; }
+  function areaAxes() {
+    var P = function (u, v) { return toScr(proj(H.M, u, v)); }, a = P(0, 0), b = P(1, 0), c = P(0, 1), d = P(1, 1);
+    var ex = { x: (b.x - a.x + d.x - c.x) / 2, y: (b.y - a.y + d.y - c.y) / 2 }, ey = { x: (c.x - a.x + d.x - b.x) / 2, y: (c.y - a.y + d.y - b.y) / 2 };
+    var W = Math.hypot(ex.x, ex.y), Hh = Math.hypot(ey.x, ey.y);
+    if (W < 5 || Hh < 5) return null;
+    return { ex: { x: ex.x / W, y: ex.y / W }, ey: { x: ey.x / Hh, y: ey.y / Hh }, W: W, H: Hh };
+  }
+  function clampN(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function dBaseline(fresh) {
+    var ids = Object.keys(dptr), ax = areaAxes();
+    if (!ids.length || !ax) { dg = null; return; }
+    if (ids.length === 1) { var p = dptr[ids[0]]; dg = { n: 1, x: p.x, y: p.y, moved: fresh ? 0 : 99, t: Date.now() }; return; }
+    var p1 = dptr[ids[0]], p2 = dptr[ids[1]], vx = p2.x - p1.x, vy = p2.y - p1.y;
+    var ah = Math.abs(vx * ax.ex.x + vy * ax.ex.y), av = Math.abs(vx * ax.ey.x + vy * ax.ey.y), ang = Math.atan2(av, ah) * 180 / Math.PI;
+    dg = { n: 2, i1: ids[0], i2: ids[1], cx: (p1.x + p2.x) / 2, cy: (p1.y + p2.y) / 2, d: Math.hypot(vx, vy), h: ah, v: av, axis: ang < 30 ? 'h' : ang > 60 ? 'v' : 'd', moved: 99, t: Date.now() };
+  }
+  function dMove() {
+    var ax = areaAxes(); if (!dg || !ax) return;
+    var cx, cy;
+    if (dg.n === 1) { var p = dptr[Object.keys(dptr)[0]]; if (!p) return; cx = p.x; cy = p.y; }
+    else {
+      var p1 = dptr[dg.i1], p2 = dptr[dg.i2]; if (!p1 || !p2) return;
+      cx = (p1.x + p2.x) / 2; cy = (p1.y + p2.y) / 2;
+      var vx = p2.x - p1.x, vy = p2.y - p1.y, d = Math.hypot(vx, vy), h = Math.abs(vx * ax.ex.x + vy * ax.ex.y), v = Math.abs(vx * ax.ey.x + vy * ax.ey.y);
+      if (dg.d > 12 && d > 12) {
+        var f = d / dg.d;
+        if (!stretchOn) S.ds = clampN(S.ds * f, 0.1, 3);
+        else if (dg.axis === 'h' && dg.h > 10) S.sx = clampN(S.sx * (h / dg.h), 0.1, 5);
+        else if (dg.axis === 'v' && dg.v > 10) S.sy = clampN(S.sy * (v / dg.v), 0.1, 5);
+        else if (dg.axis === 'd') { S.sx = clampN(S.sx * f, 0.1, 5); S.sy = clampN(S.sy * f, 0.1, 5); }
+      }
+      dg.d = d; dg.h = h; dg.v = v;
+    }
+    var mx = cx - (dg.n === 1 ? dg.x : dg.cx), my = cy - (dg.n === 1 ? dg.y : dg.cy);
+    S.dx = clampN(S.dx + (mx * ax.ex.x + my * ax.ex.y) / ax.W, -1, 1);
+    S.dy = clampN(S.dy + (mx * ax.ey.x + my * ax.ey.y) / ax.H, -1, 1);
+    if (dg.n === 1) { dg.moved += Math.hypot(mx, my); dg.x = cx; dg.y = cy; } else { dg.cx = cx; dg.cy = cy; }
+    syncDesignUI(); dirty = true;
+  }
   $('designReset').addEventListener('click', function () { resetDesignFit(); dirty = true; });
   $('designRotate').addEventListener('click', function () {
     var s = S.srcFull; if (!s) return;
@@ -1604,7 +1682,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
   function snapshot() {
     var q = null;
     if (S.bgW && S.quad.length === 4) q = S.quad.map(function (p) { return { x: r3(p.x / S.bgW), y: r3(p.y / S.bgH) }; });
-    return { v: 1, areaW: S.areaW, areaH: S.areaH, cols: S.cols, rows: S.rows, opacity: S.opacity, mode: S.mode, onlyCell: S.onlyCell, grid: S.grid, fit: S.fit, ds: S.ds, dx: S.dx, dy: S.dy,
+    return { v: 1, areaW: S.areaW, areaH: S.areaH, cols: S.cols, rows: S.rows, opacity: S.opacity, mode: S.mode, onlyCell: S.onlyCell, grid: S.grid, fit: S.fit, ds: S.ds, dx: S.dx, dy: S.dy, sx: S.sx, sy: S.sy,
       cell: { c: S.cell.c, r: S.cell.r }, done: Array.from(S.done), quad: q, pmin: $('pulseMin').value, pmax: $('pulseMax').value, pper: $('pulsePeriod').value,
       cover: $('cover').checked, keep: $('keepAwake').checked, hasDesign: !designSample };
   }
@@ -1634,13 +1712,12 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
   function restoreProject(p) {
     var s = p.snap;
     S.areaW = s.areaW; S.areaH = s.areaH; S.cols = s.cols; S.rows = s.rows; S.opacity = s.opacity; S.mode = s.mode; S.onlyCell = s.onlyCell; S.grid = s.grid; S.fit = s.fit;
-    S.ds = s.ds; S.dx = s.dx; S.dy = s.dy; S.done = new Set(s.done); S.cell = { c: Math.min(s.cell.c, S.cols - 1), r: Math.min(s.cell.r, S.rows - 1) };
+    S.ds = s.ds; S.dx = s.dx; S.dy = s.dy; S.sx = s.sx || 1; S.sy = s.sy || 1; if (S.fit === 'stretch') S.fit = 'contain'; S.done = new Set(s.done); S.cell = { c: Math.min(s.cell.c, S.cols - 1), r: Math.min(s.cell.r, S.rows - 1) };
     syncFields();
     $('opacity').value = Math.round(S.opacity * 100); $('opacityOut').textContent = Math.round(S.opacity * 100) + '%';
     setRadio('mode', S.mode); setRadio('fit', S.fit);
     $('onlyCell').checked = S.onlyCell; $('grid').checked = S.grid;
-    $('dsize').value = Math.round(S.ds * 100); $('dx').value = Math.round(S.dx * 100); $('dy').value = Math.round(S.dy * 100);
-    $('dsizeOut').textContent = Math.round(S.ds * 100) + '%'; $('dxOut').textContent = Math.round(S.dx * 100) + '%'; $('dyOut').textContent = Math.round(S.dy * 100) + '%';
+    syncDesignUI();
     $('pulseMin').value = s.pmin; $('pulseMax').value = s.pmax; $('pulsePeriod').value = s.pper;
     $('cover').checked = s.cover; $('keepAwake').checked = s.keep;
     if (s.quad && s.quad.length === 4 && S.bgW) { S.pendingQuad = s.quad; S.quad = s.quad.map(function (q) { return { x: q.x * S.bgW, y: q.y * S.bgH }; }); }
@@ -1687,7 +1764,7 @@ html,body{touch-action:pan-x pan-y}html{padding-top:env(safe-area-inset-top,0px)
   var GUIDE = [
     { t: 'Bienvenido a Trazamuro', b: '<p>La app pone tu diseño sobre la cámara y lo divide en celdas. Tú dibujas una celda a la vez, con la referencia justo encima de tu superficie.</p><ul><li>Funciona con una pared o con un cuaderno, con el celular fijo en un soporte.</li><li>Son 5 pasos cortos: Pared, Diseño, Área, Seguimiento y Primer trazado.</li></ul><p>Puedes volver a esta guía cuando quieras con el botón <b>Ayuda</b> del menú de abajo.</p>' },
     { t: '1. Pared: muestra tu superficie', tab: 'pared', go: 'Ir a Pared', b: '<ul><li>Toca <b>Cámara en vivo</b> y da el permiso de cámara.</li><li>Fija el celular en un soporte, paralelo al papel o a la pared.</li><li>Si el celular está plano sobre el cuaderno, elige la orientación en <b>Orientación de la pantalla</b>.</li></ul><p class="guide-ready"><b>Pasa al siguiente paso cuando</b> veas tu superficie nítida y bien encuadrada.</p>' },
-    { t: '2. Diseño: elige qué vas a dibujar', tab: 'diseno', go: 'Ir a Diseño', b: '<ul><li>Carga tu imagen desde la galería o la cámara.</li><li>Gírala si está de lado y ajusta su tamaño o posición.</li><li>Mientras no cargues una, verás un dibujo de ejemplo.</li></ul><p class="guide-ready"><b>Pasa al siguiente paso cuando</b> veas tu diseño sobre la cámara.</p>' },
+    { t: '2. Diseño: elige qué vas a dibujar', tab: 'diseno', go: 'Ir a Diseño', b: '<ul><li>Carga tu imagen desde la galería o la cámara.</li><li>Toca <b>Ajustar</b> para encajarlo en el área. Con un dedo lo arrastras, con dos dedos lo agrandas o reduces, y con doble toque se vuelve a encajar.</li><li>Con <b>Estirar</b> activo, abre o cierra los dedos en vertical o en horizontal para cambiar solo el alto o el ancho.</li><li>Gírala 90° si está de lado.</li><li>Mientras no cargues una, verás un dibujo de ejemplo.</li></ul><p class="guide-ready"><b>Pasa al siguiente paso cuando</b> veas tu diseño sobre la cámara.</p>' },
     { t: '3. Área: marca dónde va el dibujo', tab: 'area', go: 'Ir a Área', b: '<ul><li>Escribe el <b>ancho y alto en cm</b> del dibujo real y cuántas columnas y filas quieres.</li><li>Arrastra los <b>4 círculos</b> hasta las esquinas del área en tu papel o pared.</li><li>Cada celda se mide solo: así sabes cuántos cm dibujar.</li></ul><p class="guide-ready"><b>Pasa al siguiente paso cuando</b> la cuadrícula coincida con tu área.</p>' },
     { t: '4. Seguimiento: que la cuadrícula no se mueva', tab: 'area', go: 'Ir a Área', b: '<ul><li>Cerca del área, fuera de donde vas a pintar, debe haber algo con detalle: la cuadrícula del cuaderno, un garabato o un dibujo.</li><li>Toca <b>Fijar patrón</b>. Desde ahí la cuadrícula sigue pequeños movimientos del celular o del papel.</li><li>Funciona mejor con el celular paralelo al papel y con ese detalle siempre a la vista.</li><li>Si no te sirve, en <b>Avanzado</b> hay otras técnicas con marcas negras.</li></ul><p class="guide-ready"><b>Pasa al siguiente paso cuando</b> la cuadrícula se quede sobre el papel al mover un poco el celular.</p>' },
     { t: '5. Primer trazado', tab: 'dibujar', go: 'Ir a Dibujar', b: '<ul><li>Toca una celda en la imagen para elegirla. Toca la celda activa otra vez para acercarte o alejarte.</li><li>Con la <b>Opacidad</b> o con <b>Pulso</b> ves tu superficie y el diseño alternadamente.</li><li>Dibuja lo que ves dentro de la celda y toca <b>Hecha</b>. Pasa a la siguiente con ›.</li><li>Para ganar pantalla, toca la pestaña abierta del menú y las opciones se esconden.</li></ul><p class="guide-ready"><b>Tu avance se guarda solo</b> en este celular. Al volver, te preguntará si quieres continuar.</p>' }
